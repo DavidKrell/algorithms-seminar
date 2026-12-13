@@ -45,6 +45,9 @@
     urlcolor=blue
 ]{hyperref}
 
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+
 \addbibresource{references.bib}
 
 \begin{document}
@@ -111,19 +114,25 @@
         our presentation of the sorting algorithm sprout sort we give a short introduction 
         to the BST model.    
 
-    \section{Notation}
+    \section{Preliminaries}
         
-        An adpative comparison-based sorting algorithm is supposed to perform 
-        faster on inputs that are already sorted to a high degree. To make mathematical 
-        rigorous statements about adaptive sorting algorithms, we need to measure 
+        An adpative comparison-based sorting algorithm is supposed to perform measureably 
+        faster on inputs that are already sorted to a high degree\footnote{We couldn't
+        find a mathematical definition that shows when an algorithm is adaptive and when
+        not. For this report we will say that an algorithm is adaptive when it 
+        performs predictably better on inputs that exhibit a high degree of 
+        sortedness with respect to a chosen measure.}. 
+        To make mathematical rigorous statements about adaptive sorting algorithms, we need to measure 
         to what degree a given sequence is presorted. For this we will use so called 
         \textit{measures of presortedness}. 
         
         Let $\mathcal{I}_n$ be the set containing all the inputs of size $n$ and 
         let $X\in\mathcal{I}_n$. Then a measure of presortedness is a 
         mapping $M: \mathcal{I}_n\rightarrow \mathbb{N}$ that assigns to every 
-        input a number that is indicating how presorted the input is. A sorting 
-        algorithm is always only adaptive with respect to a measure.  
+        input a number that is indicating how presorted the input is. The measure 
+        increases with the amount of disorder in the input, thus the smaller the 
+        measure is the more sorted is the list. A sorting algorithm is always only
+        adaptive with respect to a measure.  
 
         This measure needs to be choosen with some intent, so that it really 
         resembles how presorted a given input is. \textcite{5009382} proposed
@@ -135,62 +144,62 @@
         should quantify disorder within the input".}. For this
         report it can be assumed that all the measures mentioned are senseful.
 
-        One measure of presortedness is for example the amount of inversions 
-        \[\mathrm{Inv}(X)=\bigl|\{(i,j)|1\leq i<j\leq n and x_i>x_j\}\bigr|\]
+        One measure of presortedness is for example the amount of inversions
+        \cite{petersson1995framework,5009382} 
+        \[\mathrm{Inv}(X)=\bigl|\bigl\{(i,j)\;|\;1\leq i<j\leq n \textnormal{ and }
+        x_i>x_j\bigr\}\bigr|\]
 
-        or the amount of Runs
-        \[\mathrm{Runs}(X)=|\{i|1\leq i < n and x_i>x_{i+1}\}| + 1.\]
-
+        or the amount of runs \cite{petersson1995framework,5009382}
+        \[\mathrm{Runs}(X)=\bigl|\bigl\{i\;|\;1\leq i < n \textnormal{ and }
+        x_i>x_{i+1}\bigr\}\bigr|+ 1.\]
         The aim is to design an algorithm that performs better when the 
-        input is already presorted w.r.t. to the chosen measure. In the ideal case
-        the aim is that the designed algorithm uses the measure optimally, while also
-        being worst-case optimal.
-
-        Then the aim is to design an algorithm that performs better when the 
         input is already presorted with respect to the chosen measure. Here it is 
-        important that the algorithm is not getting the image of the measure as input.
-        We call our algorithm \textit{time-adaptive} if it sorts every input $X$ in $O(f(X))$ 
-        time, where $f(X)$ is a function of $n$ and $M(X)$.
-        
-        It is possible to find the optimal $f$ for a given measure \cite{5009382}, 
-        when the sorting algorithm achieves this optimum the algorithm is $m$-optimal
-        time-adaptive, which would also imply that it is worst-case optimal. As said 
-        before is InsertionSort an adaptive sorting algorithm, more concretely it is
-        an time-adaptive sorting algorithm, with runtime $O(n + Inv(X))$. The optimal 
-        $f$ for $Inv(X)$ is $n+n\log(1+\frac{Inv}{n})$, which is not achieved by 
-        plain InsertionSort thus plain InsertionSort is not Inv-optimal.
+        important that the algorithm is not receiving the value of the measure as the 
+        input. In the ideal case we want the algorithm to use the chosen measure optimally
+        while still being worst-case optimal. \textcite{5009382} introduced a 
+        mathematical notation for this.
 
-        When we consider natural MergeSort we can see that it has a running time
-        of $\Theta(n\log Runs(X))$ so we already see that it is time-adaptive. It
-        is also the case that the optimal $f$ is $n\log Runs(X)$ so natural 
+        For every measure $M$ we can find a worst-case lowerbound $f_M$, which is a 
+        function in $|X|$ and $M(X)$. This lowerbound shows that no comparison-based 
+        algorithm that is adaptive w.r.t. the measure $M$ can be in the worst-case 
+        faster than it. We then call our algorithm \textit{m-optimal} if it runs 
+        in $O(f_M(|X|, M(X)))$ worst-case time. If an algorithm is $m$-optimal it is
+        also worst-case optimal. Details on how the lowerbound $f_M$ is defined 
+        can be found in \cite{5009382} and \cite{petersson1995framework}. 
+
+        As said before is InsertionSort an adaptive sorting algorithm w.r.t. the measure
+        $\mathrm{Inv}(X)$, with runtime
+        $O(n + Inv(X))$. The optimal $f_{\mathrm{Inv}}$ is $n+n\log(1+\frac{Inv}{n})$, 
+        which is not achieved by plain InsertionSort thus plain InsertionSort is not
+        Inv-optimal.
+
+        When we instead consider \texttt{natural-Mergesort} we can show that it has a worst-case
+        running time of $\Theta(n\log Runs(X))$. It
+        is also the case that the optimal $f_\mathrm{Runs}$ is $n\log Runs(X)$ so natural 
         MergeSort is Runs-optimal, which also means that it sorts with worst-case 
         $O(n\log n)$.
 
         For this report we will only focus on algorithms that achieve $m$-optimal
-        time adaptivity. But we will not prove that the achieved $f$'s are optimal,
-        these proofs can be looked up in the literature.
+        time adaptivity for a measure $m$. But we will not prove that the achieved
+        $f_m$'s are optimal, these proofs can be looked up in the literature.
 
-        It is also important that the measures are really chosen sensible, for example
-        we could choose as measure the amount of 'A' in a sequence which would always be
-        $0$. Now we could say that classic top down mergesort has a runtime of 
-        $\Theta(n\log n + amount of A)$ and is thus time-adaptive. Which would of course
-        not make sense.
-
-        \textcolor{red}{Definition rank}
-        
+        \begin{definition}             
         Let $X$ be a list of elements and $x\in X$, then we define the rank of $x$
         denoted by $\mathrm{rank}_X(x)$ as its index in the sorted order, after removing
-        duplicates.
+        duplicates. 
+        \end{definition}
 
-        \textcolor{red}{Definition Hierarchy?}
-
+        \begin{definition}
         Measures of presortedness form a hierarchy. We draw an arrow from a measure 
         $M$ to a measure $N$, and write $M\preceq N$ if $f_M(X)\in O(f_N(X))$ for all
         inputs $X$. In other words any $M$-adaptive algorithm is automatically also 
-        $N$-adaptive.
+        $N$-adaptive.            
+        \end{definition}
 
 	\section{Reg and reg}
+
         
+
 	\newpage
 	
 	\printbibliography
