@@ -1,6 +1,6 @@
-\documentclass[american, abstract=on]{scrartcl}
+\documentclass[american, abstract=on, parskip=half]{scrartcl}
 
-\title{Adaptive Sorting, also in the BST Model}
+\title{Adaptive Sorting in the BST Model}
 \author{David Krell}
 \date{\small February 2027}
 
@@ -9,34 +9,41 @@
 \pagestyle{scrheadings}
 \clearpairofpagestyles
 \ohead{\pagemark}
-\ihead{David Krell: Adaptive Sorting} 
+\ihead{David Krell: Adaptive Sorting in the BST Model} 
 
 \addtokomafont{caption}{\sffamily\small}
-\addtokomafont{captionlabel}{\sffamily\textbf}
+\addtokomafont{captionlabel}{\sffamily\bfseries}
 \setcapmargin{2em}
 
 % end idk
 
-\usepackage[utf8]{inputenc}
+\usepackage[
+    a4paper,
+    textwidth=145mm,
+    top=25mm,
+    bottom=25mm
+]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage{microtype}
 \usepackage{csquotes}
 \usepackage{url}
 \usepackage{babel}
 \usepackage{amssymb, amsmath, amsthm}
 \usepackage{graphicx}
-\usepackage[
-    colorlinks=true,
-    linkcolor=black,
-    citecolor=black,
-    urlcolor=blue
-]{hyperref}
 
 \usepackage[
     backend=biber,
     style=alphabetic,
     maxbibnames=99
 ]{biblatex}
+
+\usepackage[
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+]{hyperref}
 
 \addbibresource{references.bib}
 
@@ -46,32 +53,144 @@
 
 	\begin{abstract}
 	
-		Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt
-		ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo
-		dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit
-		amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor 
-		invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et
-		justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum
-		dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod 
-		tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam
-		et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem 
-		ipsum dolor sit amet.  
-		
+		\noindent We give an introduction to adpative sorting guided by an example. 
+        This introduces the notions of measures of sortedness and what it means
+        that an algorithm is adaptive to a given measure. Thereafter we will study
+        two measures of sortedness, namely $Reg$ and $reg$ and we will show that 
+        insertion sort with the unified bound dictionary is Reg-adaptive. The
+        remaining focus will be on the sorting algorithm \texttt{SproutSort}. We show
+        that \texttt{SproutSort} is a reg-adaptive sorting algorithm in the BST model.
+        We give supplementary material in the respective GitHub repository,
+        where also an implementation of \texttt{SproutSort} can be found.
 	\end{abstract}
 
 	\section{Introduction}
-	
-		Main paper is \cite{mainpaper}. \textcite{mainpaper} show that
+        \subsection{Motivation}
+        Sorting is one of the main concepts taught in undergraduate 
+        computer science courses that focus on algorithms. 
+        Many algorithms use sorting internally and thus it is important to 
+        understand sorting and especially how to design efficient sorting algorithms.
 
-	\newpage
+        In the algorithms textbook by \textcite{sedgewick2014} it is proofed that 
+        every comparison-based sorting algorithm (an algorithm that only makes decision
+        based on comparing elements) needs in the worst-case $\Omega(n\log n)$
+        comparisons. Thus the general aim for an efficient sorting algorithm is
+        to have a worst-case upper bound as close as possible
+        to this lowerbound of $\Omega(n\log n)$.  
 
-	\section{Notation and Preliminary Remarks}
-	
-		Book \cite{knudsen2011block} is good \textcite{knudsen2011block} bla.
-		Also paper \cite{dansarie2022breaking} is nice \textcite{dansarie2022breaking}.
-		
+        An algorithm that is taught in undergraduate courses and achieves this
+        lowerbound is \texttt{Mergesort} which has a worst-case runtime of $O(n\log n)$. 
+        This means that \texttt{Mergesort} has in the worst-case an upperbound
+        of $O(n\log n)$ but due to the theorem also a worst-case lowerbound of $\Omega(n\log n)$.
+        This shows us that \texttt{Mergesort} is an asympotically optimal sorting 
+        algorithm\footnote{But \texttt{Mergesort} is not optimal in regards to 
+        additional storage needed.} and has expected runtime $\Theta(n\log n)$.
+        In the following we will call comparison-based sorting algorithms 
+        that have a worst-case runtime of $O(n\log n)$ \textit{worst-case optimal}.
+
+        From our before discussed results we know that \texttt{Mergesort} will 
+        always need $\Theta(n\log n)$ time. But this might feel unsatisfactory, 
+        intuitively we may say that the list $\langle 3,4,5,1,2 \rangle$ is easier to
+        sort than $\langle 2,5,1,3,4 \rangle$. If an algorithm should perfom better
+        on an already presorted list we need to design a so called adaptive algorithm,
+        which will be the focus of this report.
+        
+        The difficult part is to design a sorting algorithm that uses presortedness 
+        efficiently while still giving a worst-case guarantee of $O(n\log n)$, which
+        for example \texttt{Powersort} is achieving. Another already known adaptive sorting
+        algorithm is \texttt{Insertionsort}.
+
+        \subsection{Organization of the Paper}
+
+        We first start with notation. Where we introduce measures of presortedness, and
+        define when exactly a algorithm is adaptive. After this introduction into the 
+        notation we will discuss the measure $\mathrm{Reg}$ and show a $\mathrm{Reg}$
+        adaptive algorithm for this measure.  Because $\mathrm{Reg}$ is mathematically
+        inconvenient we will then focus on $\mathrm{reg}$ another measure of 
+        presortedness that is mathematically more convenient. In preparation of
+        our presentation of the sorting algorithm sprout sort we give a short introduction 
+        to the BST model.    
+
+    \section{Notation}
+        
+        An adpative comparison-based sorting algorithm is supposed to perform 
+        faster on inputs that are already sorted to a high degree. To make mathematical 
+        rigorous statements about adaptive sorting algorithms, we need to measure 
+        to what degree a given sequence is presorted. For this we will use so called 
+        \textit{measures of presortedness}. 
+        
+        Let $\mathcal{I}_n$ be the set containing all the inputs of size $n$ and 
+        let $X\in\mathcal{I}_n$. Then a measure of presortedness is a 
+        mapping $M: \mathcal{I}_n\rightarrow \mathbb{N}$ that assigns to every 
+        input a number that is indicating how presorted the input is. A sorting 
+        algorithm is always only adaptive with respect to a measure.  
+
+        This measure needs to be choosen with some intent, so that it really 
+        resembles how presorted a given input is. \textcite{5009382} proposed
+        five mathematical constraints that a measure should fulfill to be useful%
+        \footnote{We want to remark here that not every measure in the literature
+        fulfills these constraints. 
+        For example is \textcite{petersson1995framework} not using these
+        constraints, and they only require "that the function in some intuitive sense
+        should quantify disorder within the input".}. For this
+        report it can be assumed that all the measures mentioned are senseful.
+
+        One measure of presortedness is for example the amount of inversions 
+        \[\mathrm{Inv}(X)=\bigl|\{(i,j)|1\leq i<j\leq n and x_i>x_j\}\bigr|\]
+
+        or the amount of Runs
+        \[\mathrm{Runs}(X)=|\{i|1\leq i < n and x_i>x_{i+1}\}| + 1.\]
+
+        The aim is to design an algorithm that performs better when the 
+        input is already presorted w.r.t. to the chosen measure. In the ideal case
+        the aim is that the designed algorithm uses the measure optimally, while also
+        being worst-case optimal.
+
+        Then the aim is to design an algorithm that performs better when the 
+        input is already presorted with respect to the chosen measure. Here it is 
+        important that the algorithm is not getting the image of the measure as input.
+        We call our algorithm \textit{time-adaptive} if it sorts every input $X$ in $O(f(X))$ 
+        time, where $f(X)$ is a function of $n$ and $M(X)$.
+        
+        It is possible to find the optimal $f$ for a given measure \cite{5009382}, 
+        when the sorting algorithm achieves this optimum the algorithm is $m$-optimal
+        time-adaptive, which would also imply that it is worst-case optimal. As said 
+        before is InsertionSort an adaptive sorting algorithm, more concretely it is
+        an time-adaptive sorting algorithm, with runtime $O(n + Inv(X))$. The optimal 
+        $f$ for $Inv(X)$ is $n+n\log(1+\frac{Inv}{n})$, which is not achieved by 
+        plain InsertionSort thus plain InsertionSort is not Inv-optimal.
+
+        When we consider natural MergeSort we can see that it has a running time
+        of $\Theta(n\log Runs(X))$ so we already see that it is time-adaptive. It
+        is also the case that the optimal $f$ is $n\log Runs(X)$ so natural 
+        MergeSort is Runs-optimal, which also means that it sorts with worst-case 
+        $O(n\log n)$.
+
+        For this report we will only focus on algorithms that achieve $m$-optimal
+        time adaptivity. But we will not prove that the achieved $f$'s are optimal,
+        these proofs can be looked up in the literature.
+
+        It is also important that the measures are really chosen sensible, for example
+        we could choose as measure the amount of 'A' in a sequence which would always be
+        $0$. Now we could say that classic top down mergesort has a runtime of 
+        $\Theta(n\log n + amount of A)$ and is thus time-adaptive. Which would of course
+        not make sense.
+
+        \textcolor{red}{Definition rank}
+        
+        Let $X$ be a list of elements and $x\in X$, then we define the rank of $x$
+        denoted by $\mathrm{rank}_X(x)$ as its index in the sorted order, after removing
+        duplicates.
+
+        \textcolor{red}{Definition Hierarchy?}
+
+        Measures of presortedness form a hierarchy. We draw an arrow from a measure 
+        $M$ to a measure $N$, and write $M\preceq N$ if $f_M(X)\in O(f_N(X))$ for all
+        inputs $X$. In other words any $M$-adaptive algorithm is automatically also 
+        $N$-adaptive.
+
 	\section{Reg and reg}
-	
+        
 	\newpage
 	
 	\printbibliography
